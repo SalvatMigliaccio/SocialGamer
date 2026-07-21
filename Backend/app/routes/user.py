@@ -1,14 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
-from requests import get
 from sqlalchemy.orm import Session
 from app.utils import auth
 from app.database import get_db
-from app.schemas.user import UserCreate, UserOut
+from app.schemas.user import UserCreate, UserOut, UserUpdate
 from app.models.user import User
-from app.models.review import Review
-from app.models import user 
-from app.schemas import *
-from app.utils import *
 
 router = APIRouter(
     prefix="/users",
@@ -17,7 +12,7 @@ router = APIRouter(
 
 @router.post("/create", response_model=UserOut)
 async def create_user(user: UserCreate, db: Session = Depends(get_db)):
-    #chek if the user alrealdy exists
+    # check if the user already exists
     existing_user = db.query(User).filter((User.username == user.username) | (User.email == user.email)).first()
     if existing_user:
         raise HTTPException(status_code=400, detail="Username or email already exists")
@@ -51,3 +46,26 @@ async def get_user(user_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="User not found")
     return user
 
+@router.put("/{user_id}", response_model=UserOut)
+async def update_user(user_id: int, user_update: UserUpdate, db: Session = Depends(get_db),
+                       current_user: User = Depends(auth.get_current_user)):
+    if current_user.id != user_id:
+        raise HTTPException(status_code=403, detail="Non sei autorizzato a modificare questo utente")
+
+    update_data = user_update.model_dump(exclude_unset=True)
+    for field, value in update_data.items():
+        setattr(current_user, field, value)
+
+    db.commit()
+    db.refresh(current_user)
+    return current_user
+
+@router.delete("/{user_id}")
+async def delete_user(user_id: int, db: Session = Depends(get_db),
+                       current_user: User = Depends(auth.get_current_user)):
+    if current_user.id != user_id:
+        raise HTTPException(status_code=403, detail="Non sei autorizzato a eliminare questo utente")
+
+    current_user.is_active = False
+    db.commit()
+    return {"detail": "User deactivated successfully"}

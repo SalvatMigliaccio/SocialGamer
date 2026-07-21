@@ -1,6 +1,7 @@
 # app/models/game.py
 
 from sqlalchemy import Column, Integer, String
+from sqlalchemy.orm import relationship
 from app.database import Base
 
 class Game(Base):
@@ -15,3 +16,5 @@ class Game(Base):
     genre = Column(String, nullable=True)
     platform = Column(String, nullable=True)
     metacritic_score = Column(Integer, nullable=True)
+
+    reviews = relationship("Review", back_populates="game", cascade="all, delete-orphan")
