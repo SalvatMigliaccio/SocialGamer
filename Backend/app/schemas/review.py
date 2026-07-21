@@ -1,26 +1,26 @@
 # Review schemas
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from typing import Optional
 from datetime import datetime
 
 class ReviewBase(BaseModel):
     game_id: int = Field(..., description="ID of the game being reviewed")
-    user_id: int = Field(..., description="ID of the user who wrote the review")
     comment: str = Field(..., description="Content of the review")
-    user_rating: Optional[int] = Field(None, description="Rating given by the user, from 1 to 10")
-   
-    
+    user_rating: int = Field(..., ge=1, le=5, description="Rating given by the user, from 1 to 5")
+
+
 class ReviewCreate(ReviewBase):
-    created_at: datetime = Field(default_factory=datetime.now, description="Timestamp when the review was created")
-    
-class ReviewUpdate(ReviewBase):
-    updated_at: datetime = Field(default_factory=datetime.now, description="Timestamp when the review was last updated")
-    
+    pass
+
+class ReviewUpdate(BaseModel):
+    comment: Optional[str] = Field(None, description="Content of the review")
+    user_rating: Optional[int] = Field(None, ge=1, le=5, description="Rating given by the user, from 1 to 5")
+
 class ReviewOut(ReviewBase):
     id: int = Field(..., description="Unique ID of the review")
+    user_id: int = Field(..., description="ID of the user who wrote the review")
     created_at: datetime = Field(..., description="Timestamp when the review was created")
     updated_at: Optional[datetime] = Field(None, description="Timestamp when the review was last updated")
-    
-    class Config:
-        orm_mode = True
+
+    model_config = ConfigDict(from_attributes=True)

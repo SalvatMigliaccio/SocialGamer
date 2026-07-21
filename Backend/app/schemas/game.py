@@ -1,6 +1,6 @@
 # app/schemas/game.py
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from typing import Optional
 
 class GameBase(BaseModel):
@@ -12,12 +12,13 @@ class GameBase(BaseModel):
     platform: Optional[str] = Field(None, description="Platform(s) the game is available on")
     metacritic_score: Optional[int] = Field(None, description="Metacritic score of the game")
 
-    class Config:
-        orm_mode = True
-
 class GameCreate(GameBase):
     rawg_id: int = Field(..., description="Unique identifier from RAWG API")
 class GameUpdate(GameBase):
     rawg_id: Optional[int] = Field(None, description="RAWG ID if updated")
 class GameOut(GameBase):
     id: int = Field(..., description="Unique ID from database")
+    average_rating: Optional[float] = Field(None, description="Average user_rating across all reviews")
+    review_count: int = Field(0, description="Number of reviews for this game")
+
+    model_config = ConfigDict(from_attributes=True)
